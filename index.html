@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ford Express Service | مركز التحكم</title>
+<meta name="claude:search" content="لوحة تحكم لمركز خدمة سريعة تتابع رافعات السيارات بعداد تنازلي 90 دقيقة ومراحل الاستقبال والتنفيذ والجودة والتسليم. تتزامن لحظياً بين عدة أجهزة وتحفظ سجل السيارات مع تصدير CSV. تصميم داكن بألوان أخضر وأصفر وأحمر حسب الوقت.">
+<style>
+:root{color-scheme:dark;--bg:#08111f;--panel:#142238;--panel2:#1c2d47;--line:#35506f;--text:#f7f9fc;--muted:#b8c7d9;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif}
+header{background:#101d31;border-bottom:3px solid #1675d1;padding:14px 20px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:clamp(20px,2.2vw,32px);margin:0}.sub{color:var(--muted);font-size:14px;margin-top:5px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,select,input{font:inherit;border-radius:9px;border:1px solid var(--line);padding:11px 13px}
+button{background:var(--panel2);color:#fff;cursor:pointer;font-weight:bold}
+button:focus,input:focus,select:focus{outline:3px solid #facc15;outline-offset:2px}
+.primary{background:#1675d1;border-color:#1675d1}.good{background:#14804a;border-color:#14804a}.warn{background:#946b00;border-color:#c99a19}.danger{background:#9f2525;border-color:#d93636}
+select,input{background:#fff;color:#111;min-width:0}
+main{padding:14px}
+.sync{font-size:13px;padding:5px 10px;border-radius:20px;background:#0006}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:clamp(23px,3vw,36px);margin-top:4px}.stat span{color:var(--muted);font-size:14px}
+#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lift{background:var(--panel);border:5px solid #34445d;border-radius:15px;padding:13px;min-width:0}
+.lift.green{border-color:#16a765;background:#103b30}.lift.yellow{border-color:#d69e00;background:#493b10}
+.lift.red{border-color:#d93636;background:#481d26;animation:p 1.3s infinite alternate}@keyframes p{to{filter:brightness(1.25)}}
+.liftHead{display:flex;justify-content:space-between;align-items:center;font-size:21px;font-weight:bold}
+.status{font-size:14px;padding:5px 9px;border-radius:20px;background:#0005}
+.plate{font-size:18px;text-align:center;margin:8px 0}
+.timer{font-size:clamp(46px,5.4vw,76px);font-weight:bold;text-align:center;direction:ltr;font-variant-numeric:tabular-nums}
+.stage{text-align:center;font-size:19px;margin:4px 0 9px}
+.progress{height:12px;background:#0006;border-radius:9px;overflow:hidden}.progress i{display:block;height:100%;background:#fff}
+.stages{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:9px 0}
+.st{background:#0004;border-radius:7px;text-align:center;padding:7px 3px;font-size:13px}.st.cur{background:#fff;color:#111;font-weight:bold}.st.done{opacity:.6}.st.cur.late{background:#d93636;color:#fff}
+.meta{font-size:13px;color:#e3ebf5;line-height:1.7}
+.actions{display:flex;gap:7px;margin-top:9px}.actions button{flex:1;padding:12px 5px}
+.formrow{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}.formrow>*{width:100%}
+.empty{text-align:center;color:var(--muted);padding:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px;margin-top:14px}
+.tableWrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:850px;font-size:13px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:center}th{background:#203550}
+.note{color:var(--muted);font-size:12px;line-height:1.7;margin:10px 2px}
+#dlg{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:9;padding:20px}
+#dlg.on{display:flex}#dlg>div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:420px;width:100%}
+#dlg input{width:100%;margin-top:10px}
+@media(max-width:950px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){#grid{grid-template-columns:1fr}header{padding:10px}main{padding:9px}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>FORD EXPRESS SERVICE | مركز التحكم</h1><div class="sub">نظام متابعة الرافعات — الهدف 90 دقيقة</div></div>
+ <div class="controls">
+  <span class="sync" id="sync">⏳ جارٍ الاتصال…</span>
+  <label>الفرع <select id="branch"><option value="dammam">الدمام</option><option value="ahsa">الأحساء</option><option value="jubail">الجبيل</option></select></label>
+  <label>عدد الرافعات <select id="liftCount"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+  <button id="soundBtn"></button>
+ </div>
+</header>
+<main>
+ <div class="stats">
+  <div class="stat"><span>مكتملة اليوم</span><b id="completed">0</b></div>
+  <div class="stat"><span>داخل الهدف</span><b id="onTime">0</b></div>
+  <div class="stat"><span>نسبة الالتزام</span><b id="rate">—</b></div>
+  <div class="stat"><span>تعمل الآن</span><b id="active">0</b></div>
+ </div>
+ <div id="grid"></div>
+ <section class="panel">
+  <div class="controls" style="justify-content:space-between"><h2 style="margin:0;font-size:19px">سجل السيارات</h2>
+   <div class="controls"><button class="good" id="csvBtn">⬇ تصدير Excel (CSV)</button><button class="danger" id="clearBtn">مسح السجل</button></div></div>
+  <div class="tableWrap"><table><thead><tr><th>التاريخ</th><th>الوقت</th><th>الرافعة</th><th>اللوحة</th><th>RO</th><th>الموديل</th><th>الخدمة</th><th>الفني</th><th>المستشار</th><th>الاستقبال</th><th>الشغل</th><th>الجودة</th><th>التسليم</th><th>الإجمالي</th><th>النتيجة</th><th>سبب التأخير</th></tr></thead><tbody id="logBody"></tbody></table></div>
+ </section>
+ <div class="note">الأخضر قبل 60 دقيقة، الأصفر حتى 80، الأحمر بعدها. نغمة جرس عند انتهاء وقت أي مرحلة، وإنذار متقطّع مختلف عند تجاوز 90 دقيقة. اضغط أي زر مرة على كل شاشة لتفعيل الصوت. البيانات متزامنة لحظياً بين كل الأجهزة التي تفتح هذه الصفحة.</div>
+</main>
+<div id="dlg"><div><div id="dlgMsg"></div><input id="dlgIn" class="hide"><div class="actions"><button class="primary" id="dlgOk">موافق</button><button id="dlgNo">إلغاء</button></div></div></div>
+<script>
+const TARGET=5400,STAGES=[["استقبال",10],["تنفيذ العمل",60],["فحص الجودة",10],["التسليم",10]],SERVICES=["صيانة دورية","زيت + فلتر","فحص + فرامل","أخرى"];
+const $=id=>document.getElementById(id);
+const BN={dammam:"الدمام",ahsa:"الأحساء",jubail:"الجبيل"};
+/* Standalone sync backend (kvdb.io) - used when the page runs outside the Instinct app */
+const KVB="KDCPjoEo6eormm91tQnvgA",KPF="03zip7nukKLDcJFzaaAQoYWv",KVU="https://kvdb.io/"+KVB+"/";
+let kvMode=false,kvBusy=false,lastLocalWrite=0;
+async function kvGet(k){const r=await fetch(KVU+encodeURI(k));if(r.status===404)return null;if(!r.ok)throw new Error("kv "+r.status);return r.json()}
+async function kvSet(k,v){const r=await fetch(KVU+encodeURI(k),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(v)});if(!r.ok)throw new Error("kv "+r.status)}
+async function kvDel(k){const r=await fetch(KVU+encodeURI(k),{method:"DELETE"});if(!r.ok&&r.status!==404)throw new Error("kv "+r.status)}
+async function kvList(p){const r=await fetch(KVU+"?format=json&prefix="+encodeURIComponent(p));if(!r.ok)throw new Error("kv "+r.status);return r.json()}
+function logCacheKey(b){return "fx_logc_"+b}
+function readLogCache(b){try{return JSON.parse(localStorage.getItem(logCacheKey(b))||"{}")}catch(e){return{}}}
+function writeLogCache(b,c){try{localStorage.setItem(logCacheKey(b),JSON.stringify(c))}catch(e){}}
+function applyLogCache(c){const nl=Object.values(c).sort((a,b2)=>b2.ts-a.ts).slice(0,200);if(JSON.stringify(nl)!==JSON.stringify(log)){log=nl;renderLog()}}
+async function kvPutLift(i,data){lastLocalWrite=Date.now();try{
+ if(data){await kvSet(KPF+"/"+branch+"/lift/"+i,data);lifts[i]=data}else{await kvDel(KPF+"/"+branch+"/lift/"+i);delete lifts[i]}
+ clearTimeout(to);setSync("\u{1F7E2} متصل");renderLift(i);stats()}catch(e){setSync("⚠️ فشل الحفظ");throw e}}
+async function kvSetCount(n){lastLocalWrite=Date.now();const m=await kvGet(KPF+"/"+branch+"/meta")||{};m.count=n;await kvSet(KPF+"/"+branch+"/meta",m);count=n;build();clearTimeout(to);setSync("\u{1F7E2} متصل")}
+async function kvAddLog(entry){try{
+ entry.id=Date.now()+"-"+Math.random().toString(36).slice(2,8);
+ await kvSet(KPF+"/"+branch+"/log/"+entry.id,entry);
+ entry._at=Date.now();
+ const c=readLogCache(branch);c[entry.id]=entry;writeLogCache(branch,c);applyLogCache(c);
+ clearTimeout(to);setSync("\u{1F7E2} متصل")}catch(e){setSync("⚠️ فشل الحفظ");throw e}}
+async function kvClearLog(){try{
+ const ids=await kvList(KPF+"/"+branch+"/log/");
+ for(const id of ids)await kvDel(id);
+ writeLogCache(branch,{});log=[];renderLog();setSync("\u{1F7E2} متصل")}catch(e){setSync("⚠️ فشل الحفظ")}}
+async function kvRefresh(){if(kvBusy)return;kvBusy=true;const b=branch;
+ try{
+  const quiet=Date.now()-lastLocalWrite;
+  const m=await kvGet(KPF+"/"+b+"/meta");const n=(m&&m.count)||3;
+  if(b!==branch)return;
+  if(n!==count&&quiet>8000){count=n;build()}
+  if(quiet>8000){
+   const lkeys=await kvList(KPF+"/"+b+"/lift/");
+   if(b!==branch)return;
+   const nl={};
+   for(const k of lkeys){const v=await kvGet(k);if(v)nl[k.split("/").pop()]=v}
+   if(b!==branch)return;
+   const old=lifts;lifts=nl;
+   for(let i=1;i<=count;i++)if(JSON.stringify(old[i])!==JSON.stringify(lifts[i]))renderLift(i);
+   stats()}
+  const ids=await kvList(KPF+"/"+b+"/log/");
+  if(b!==branch)return;
+  const idSet=new Set(ids),c=readLogCache(b),pref=KPF+"/"+b+"/log/";
+  for(const k of Object.keys(c))if(!idSet.has(pref+k)&&Date.now()-(c[k]._at||0)>10000)delete c[k];
+  for(const id of ids){const k=id.slice(pref.length);if(!c[k]){const v=await kvGet(id);if(v){v._at=Date.now();c[k]=v}}}
+  writeLogCache(b,c);applyLogCache(c);
+  clearTimeout(to);setSync("\u{1F7E2} متصل")
+ }catch(e){setSync("⚠️ خطأ اتصال")}finally{kvBusy=false}}
+
+let db=null,lifts={},log=[],count=3,sound=true,fired={},audio=null,editing={},branch="dammam",unsubs=[],to;
+try{sound=localStorage.getItem("fx_sound")!=="0";const b=localStorage.getItem("fx_branch");if(BN[b])branch=b}catch(e){}
+const P=()=>"branches/"+branch+"/";
+const ADVISORS={ahsa:["Ahmed Elhawawshi","Hussain Al Malak","Saad Al Othaimin"]};
+const TECHS={ahsa:["Essa Saleh Ibrahim Al Saeed","Haidar Al Binmousa","Mohammed Ahmed Al Moutwa","David Junio Jr","Jayson Dar Francisco","Maximo Jr. Cabe Tondag","Mohammed Anshad Kottah","RIZAL ALI ADARI","Abdullah Yousef Ahmed","Hassan Mohammed Hussen","Mohammed Abbas Al Dakhlan","SALEH MOHAMMED AL-SAYEGH","SUBEESH NANGURAN BALAN"]};
+const pad=n=>String(n).padStart(2,"0"),clock=s=>{s=Math.max(0,Math.floor(s));return pad(Math.floor(s/60))+":"+pad(s%60)};
+const dStr=t=>{const d=new Date(t);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())},tStr=t=>{const d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const elapsed=L=>Math.max(0,((L.paused?L.pauseAt:Date.now())-L.started-L.pausedTotal)/1000);
+function dialog(msg,withInput){return new Promise(r=>{$("dlgMsg").textContent=msg;$("dlgIn").style.display=withInput?"":"none";$("dlgIn").value="";$("dlg").className="on";
+ $("dlgOk").onclick=()=>{$("dlg").className="";r(withInput?$("dlgIn").value.trim():true)};$("dlgNo").onclick=()=>{$("dlg").className="";r(withInput?"":false)};})}
+function tone(seq,type,vol){if(!sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();let t=audio.currentTime;seq.forEach(([f,d])=>{let o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.start(t);o.stop(t+d);t+=d+.06})}catch(e){}}
+const beep=n=>tone(Array(n).fill([880,.18]),"sine",.12);
+const alarm=k=>k==="over"?tone(Array(8).fill(0).map((_,j)=>[j%2?600:950,.32]),"sawtooth",.18):tone([[784,.25],[1047,.45],[784,.25],[1047,.45]],"triangle",.22);
+function setSync(t){$("sync").textContent=t}
+async function put(id,data){if(kvMode){try{await kvPutLift(id,data)}catch(e){}return}try{data?await db.doc(P()+"lifts/"+id).set(data):await db.doc(P()+"lifts/"+id).delete()}catch(e){setSync("⚠️ فشل الحفظ")}}
+function build(){$("liftCount").value=count;$("grid").innerHTML="";
+ for(let i=1;i<=count;i++){let d=document.createElement("div");d.className="lift";d.id="lift"+i;d.innerHTML=`<div class="liftHead"><span>رافعة ${i}</span><span class="status" id="status${i}">جاهزة</span></div><div id="content${i}"></div>`;$("grid").appendChild(d);renderLift(i)}stats()}
+function renderLift(i){const L=lifts[i],c=$("content"+i);if(!c)return;
+ if(!L){if(editing[i]&&c.querySelector("input"))return;
+  c.innerHTML=`<div class="timer">00:00</div><div class="empty">جاهزة لاستقبال سيارة</div>
+  <div class="formrow"><input id="plate${i}" placeholder="رقم اللوحة" maxlength="20"><input id="ro${i}" placeholder="رقم RO"></div>
+  <div class="formrow"><input id="model${i}" placeholder="الموديل"><select id="service${i}">${SERVICES.map(x=>`<option>${x}</option>`).join("")}</select></div>
+  <div class="formrow">${TECHS[branch]?`<select id="tech${i}"><option value="">— الفني —</option>${TECHS[branch].map(x=>`<option>${x}</option>`).join("")}</select>`:`<input id="tech${i}" placeholder="الفني">`}${ADVISORS[branch]?`<select id="advisor${i}"><option value="">— مستشار الخدمة —</option>${ADVISORS[branch].map(x=>`<option>${x}</option>`).join("")}</select>`:`<input id="advisor${i}" placeholder="المستشار">`}</div>
+  <div class="actions"><button class="primary" onclick="start(${i})">▶ بدء الخدمة</button></div>`;
+  c.oninput=()=>editing[i]=true;$("status"+i).textContent="جاهزة";$("lift"+i).className="lift";return}
+ editing[i]=false;c.oninput=null;
+ c.innerHTML=`<div class="plate">${esc(L.plate||"بدون لوحة")} | RO: ${esc(L.ro||"-")}</div><div class="timer" id="timer${i}"></div><div class="stage" id="stage${i}"></div>
+ <div class="progress"><i id="bar${i}"></i></div><div class="stages">${STAGES.map((s,k)=>`<div class="st" id="st${i}_${k}">${s[0]}</div>`).join("")}</div>
+ <div class="meta">الموديل: ${esc(L.model||"-")} | الخدمة: ${esc(L.service)}<br>الفني: ${esc(L.tech||"-")} | المستشار: ${esc(L.advisor||"-")}</div>
+ <div class="actions"><button class="good" onclick="advance(${i})">${L.stage===3?"إنهاء وتسليم ✔":"إنهاء "+STAGES[L.stage][0]+" ✔"}</button><button class="warn" onclick="pause(${i})">${L.paused?"استكمال ▶":"إيقاف ⏸"}</button><button class="danger" onclick="cancel(${i})">إلغاء</button></div>`;tick(i)}
+function start(i){if(!db){setSync("⏳ انتظر الاتصال");return}const v=k=>$(k+i).value.trim();editing[i]=false;
+ put(i,{plate:v("plate"),ro:v("ro"),model:v("model"),service:v("service"),tech:v("tech"),advisor:v("advisor"),started:Date.now(),stage:0,marks:[],paused:false,pausedTotal:0})}
+function pause(i){let L={...lifts[i]};if(L.paused){L.pausedTotal+=Date.now()-L.pauseAt;L.paused=false;L.pauseAt=null}else{L.paused=true;L.pauseAt=Date.now()}put(i,L)}
+async function advance(i){let L={...lifts[i],marks:[...lifts[i].marks]};if(L.paused){await dialog("استكمل العداد أولاً.");return}
+ L.marks.push(Math.round(elapsed(L)));if(L.stage<3){L.stage++;put(i,L);beep(1);return}
+ const total=L.marks[3],stg=L.marks.map((x,k)=>Math.max(0,x-(k?L.marks[k-1]:0)));let reason="";
+ if(total>TARGET)reason=await dialog("السيارة تجاوزت 90 دقيقة. اكتب سبب التأخير:",true)||"غير محدد";
+ const entry={ts:Date.now(),branch,lift:i,plate:L.plate,ro:L.ro,model:L.model,service:L.service,tech:L.tech,advisor:L.advisor,stages:stg,total,ok:total<=TARGET,reason};
+ try{if(kvMode)await kvAddLog(entry);else await db.collection(P()+"log").add(entry);await put(i,null);beep(2)}catch(e){setSync("⚠️ فشل الحفظ")}}
+async function cancel(i){if(await dialog("إلغاء السيارة بدون تسجيلها؟"))put(i,null)}
+function tick(i){const L=lifts[i];if(!L||!$("timer"+i))return;const sec=elapsed(L),rem=TARGET-sec;
+ $("lift"+i).className="lift "+(L.paused?"yellow":sec<3600?"green":sec<4800?"yellow":"red");
+ $("status"+i).textContent=L.paused?"متوقف مؤقتاً":rem<0?"تجاوز الوقت":"قيد العمل";
+ const lim=STAGES[L.stage][1]*60,ss=sec-(L.marks[L.stage-1]||0),late=ss>=lim;
+ $("timer"+i).textContent=clock(sec);$("stage"+i).textContent="المرحلة: "+STAGES[L.stage][0]+" — "+clock(ss)+" / "+clock(lim)+(late?" ⚠️":"");
+ $("bar"+i).style.width=Math.min(100,sec/TARGET*100)+"%";STAGES.forEach((s,k)=>$("st"+i+"_"+k).className="st "+(k<L.stage?"done":k===L.stage?"cur"+(late?" late":""):""));
+ const key=i+"_"+L.started;fired[key]=fired[key]||{};let rang=false;
+ if(sec>=TARGET&&!fired[key].o){fired[key].o=1;if(sec<TARGET+5&&!L.paused){alarm("over");rang=true}}
+ if(late&&!fired[key]["s"+L.stage]){fired[key]["s"+L.stage]=1;if(ss<lim+5&&!L.paused&&!rang)alarm("stage")}}
+function stats(){const d0=new Date().setHours(0,0,0,0),r=log.filter(x=>x.ts>=d0),ok=r.filter(x=>x.ok).length;
+ $("completed").textContent=r.length;$("onTime").textContent=ok;$("rate").textContent=r.length?Math.round(ok/r.length*100)+"%":"—";$("active").textContent=Object.keys(lifts).length}
+function renderLog(){$("logBody").innerHTML=log.map(r=>`<tr><td>${dStr(r.ts)}</td><td>${tStr(r.ts)}</td><td>${r.lift}</td><td>${esc(r.plate)}</td><td>${esc(r.ro)}</td><td>${esc(r.model)}</td><td>${esc(r.service)}</td><td>${esc(r.tech)}</td><td>${esc(r.advisor)}</td>${[0,1,2,3].map(k=>`<td>${clock((r.stages||[])[k]||0)}</td>`).join("")}<td><b>${clock(r.total)}</b></td><td>${r.ok?"✅":"❌ تأخير"}</td><td>${esc(r.reason)}</td></tr>`).join("");stats()}
+$("liftCount").onchange=async e=>{const n=+e.target.value,busy=Object.keys(lifts).map(Number).filter(k=>k>n);
+ if(busy.length){e.target.value=count;await dialog("لا يمكن تقليل العدد: الرافعة "+busy.join("، ")+" عليها سيارة قيد العمل.");return}
+ try{if(kvMode)await kvSetCount(n);else await db.doc("branches/"+branch).set({count:n})}catch(x){setSync("⚠️ فشل الحفظ")}};
+$("soundBtn").onclick=()=>{sound=!sound;try{localStorage.setItem("fx_sound",sound?"1":"0")}catch(e){}sb();if(sound)beep(1)};
+const sb=()=>$("soundBtn").textContent="🔔 الصوت: "+(sound?"يعمل":"مكتوم");sb();
+$("clearBtn").onclick=async()=>{if(!await dialog("مسح سجل فرع "+BN[branch]+" من كل الأجهزة؟"))return;
+ if(kvMode){await kvClearLog();return}
+ for(const r of log)try{await db.doc(P()+"log/"+r.id).delete()}catch(e){}};
+$("csvBtn").onclick=async()=>{if(kvMode){csvDownload();return}const dl=await claude.use("downloads");if(!dl){await dialog("التصدير غير متاح على هذا الجهاز.");return}
+ const csv=buildCsv();
+ try{await dl.save({filename:"Ford_Express_"+branch+"_"+dStr(Date.now())+".csv",data:new Blob([csv],{type:"text/csv"})})}catch(e){}};
+function buildCsv(){const h=["Branch","Date","Time","Lift","Plate","RO","Model","Service","Technician","Advisor","Reception","Work","Quality","Delivery","Total (min)","Result","Delay reason"];
+ const rows=log.map(r=>[BN[branch],dStr(r.ts),tStr(r.ts),r.lift,r.plate,r.ro,r.model,r.service,r.tech,r.advisor,...[0,1,2,3].map(k=>clock((r.stages||[])[k]||0)),(r.total/60).toFixed(1),r.ok?"On time":"Delayed",r.reason]);
+ return "\uFEFF"+[h,...rows].map(x=>x.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n")}
+function csvDownload(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buildCsv()],{type:"text/csv"}));a.download="Ford_Express_"+branch+"_"+dStr(Date.now())+".csv";document.body.appendChild(a);a.click();a.remove()}
+function subscribe(){unsubs.forEach(u=>u());const b=branch,ok=()=>{clearTimeout(to);setSync("🟢 متصل")},er=()=>setSync("⚠️ خطأ اتصال");
+ unsubs=[db.doc("branches/"+b).onSnapshot(s=>{if(b!==branch)return;ok();const n=(s.exists&&s.data().count)||3;if(n!==count){count=n;build()}},er),
+ db.collection(P()+"lifts").onSnapshot(s=>{if(b!==branch)return;ok();const old=lifts;lifts={};s.docs.forEach(d=>lifts[d.id]=d.data());
+  for(let i=1;i<=count;i++)if(JSON.stringify(old[i])!==JSON.stringify(lifts[i]))renderLift(i);stats()},er),
+ db.collection(P()+"log").orderBy("ts","desc").limit(200).onSnapshot(s=>{if(b!==branch)return;log=s.docs.map(d=>({id:d.id,...d.data()}));renderLog()},er)];
+ for(let i=1;i<=count;i++)renderLift(i)}
+$("branch").value=branch;
+$("branch").onchange=e=>{branch=e.target.value;try{localStorage.setItem("fx_branch",branch)}catch(x){}lifts={};log=[];editing={};build();renderLog();
+ if(kvMode){setSync("⏳ جارٍ الاتصال…");kvRefresh();return}
+ if(db){setSync("⏳ جارٍ الاتصال…");subscribe()}};
+build();setInterval(()=>{for(let i=1;i<=count;i++)tick(i)},1000);
+(async()=>{to=setTimeout(()=>setSync("⚠️ لا يوجد اتصال"),10000);
+ if(window.claude&&typeof claude.use==="function"){db=await claude.use("db");
+  if(!db){clearTimeout(to);setSync("⚠️ سجّل الدخول للمزامنة");return}
+  subscribe();return}
+ kvMode=true;db={};
+ try{applyLogCache(readLogCache(branch))}catch(e){}
+ await kvRefresh();
+ setInterval(()=>{if(document.visibilityState==="visible")kvRefresh()},3000);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")kvRefresh()})})();
+</script>
+</body>
+</html>
